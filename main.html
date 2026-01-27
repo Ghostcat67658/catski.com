@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>catbin</title>
+  <style>
+    :root {
+      --bg: #0b0b0b;
+      --panel: #111;
+      --border: #222;
+      --text: #e6e6e6;
+      --muted: #9a9a9a;
+      --accent: #b30000;
+      --link: #ff4d4d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      line-height: 1.6;
+    }
+    a { color: var(--link); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    header { border-bottom: 1px solid var(--border); padding: 16px; }
+    .container { max-width: 1100px; margin: 0 auto; padding: 0 16px; }
+    .logo { font-family: 'LogoFont', monospace; margin-bottom: 16px; white-space: pre; color: var(--accent); }
+    main { padding: 24px 0; }
+    .layout { display: grid; grid-template-columns: 3fr 1fr; gap: 24px; }
+    .card { background: var(--panel); border: 1px solid var(--border); padding: 16px; }
+    .post { margin-bottom: 16px; }
+    .post h2 { margin: 0 0 8px 0; font-size: 18px; }
+    .meta { color: var(--muted); font-size: 12px; }
+    .btn { display: inline-block; padding: 6px 10px; border: 1px solid var(--border); background: #0e0e0e; color: var(--text); font-size: 12px; }
+    .btn:hover { background: #141414; }
+    @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <pre class="logo" id="logo"></pre>
+      <script type="text/plain" id="logo-data">
+               )    )            
+         )  ( /( ( /( (          
+  (   ( /(  )\()))\()))\   (     
+  )\  )(_))(_))/((_)
+((_)((_)_ | |_ | |(_)(_) _(_/(  
+/ _| / _` ||  _|| '_ \| || ' \)) 
+\__| \__,_| \__||_.__/|_||_||_|  
+      </script>
+      <script>
+        document.getElementById('logo').textContent =
+          document.getElementById('logo-data').textContent.trim();
+      </script>
+    </div>
+  </header>
+
+  <main>
+    <div class="container layout">
+      <section>
+        <div class="card post">
+          <h2>Create Paste</h2>
+          <div class="meta">Paste text and share like pastebin</div>
+          <div class="divider"></div>
+          <form id="pasteForm">
+            <input class="btn" style="width:100%;margin:6px 0;" type="text" id="pasteTitle" placeholder="title (optional)" />
+            <textarea id="pasteContent" placeholder="paste here..." style="width:100%;min-height:220px;background:#0e0e0e;border:1px solid #222;color:#e6e6e6;padding:10px;font-family:inherit;"></textarea>
+            <button class="btn" style="margin-top:8px;" type="submit">Create Paste</button>
+          </form>
+        </div>
+
+        <div class="card post">
+          <h2>Recent Pastes</h2>
+          <div class="meta">Stored locally</div>
+          <div class="divider"></div>
+          <div id="pasteList"></div>
+        </div>
+      </section>
+
+      <aside class="sidebar">
+        <div class="card">
+          <h3>Account</h3>
+          <div id="auth-forms">
+            <form id="loginForm">
+              <div class="meta">Sign in</div>
+              <input class="btn" style="width:100%;margin:6px 0;" type="text" id="loginUser" placeholder="username" required />
+              <input class="btn" style="width:100%;margin:6px 0;" type="password" id="loginPass" placeholder="password" required />
+              <button class="btn" style="width:100%;margin-top:6px;" type="submit">Sign In</button>
+            </form>
+            <div class="divider"></div>
+            <form id="signupForm">
+              <div class="meta">Sign up</div>
+              <input class="btn" style="width:100%;margin:6px 0;" type="text" id="signupUser" placeholder="username" required />
+              <input class="btn" style="width:100%;margin:6px 0;" type="password" id="signupPass" placeholder="password" required />
+              <button class="btn" style="width:100%;margin-top:6px;" type="submit">Create Account</button>
+            </form>
+          </div>
+          <div id="auth-status" class="meta" style="display:none;"></div>
+          <button id="logoutBtn" class="btn" style="width:100%;margin-top:6px;display:none;">Logout</button>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container">
+      <span>© 2026 catbin · Built with HTML/CSS</span>
+    </div>
+  </footer>
+
+  <script>
+    const pasteKey = 'catbin_pastes_v1';
+    const pasteForm = document.getElementById('pasteForm');
+    const pasteList = document.getElementById('pasteList');
+
+    function loadPastes() {
+      const data = JSON.parse(localStorage.getItem(pasteKey) || '[]');
+      pasteList.innerHTML = '';
+      if (!data.length) { pasteList.innerHTML = '<div class="meta">No pastes yet</div>'; return; }
+      data.slice().reverse().forEach(p => {
+        const el = document.createElement('div');
+        el.className = 'card';
+        el.style.marginBottom = '10px';
+        el.innerHTML = `<div class="meta">${p.id} · ${p.date}</div>
+          <h3 style="margin:6px 0;">${p.title || 'Untitled'}</h3>
+          <pre style="white-space:pre-wrap;background:#0e0e0e;border:1px solid #222;padding:10px;max-height:200px;overflow:auto;">${p.content.replace(/[<>&]/g, m => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[m]))}</pre>`;
+        pasteList.appendChild(el);
+      });
+    }
+
+    pasteForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const title = pasteTitle.value.trim();
+      const content = pasteContent.value;
+      const censorMap = [/\bnigga\b/gi, /\bnigger\b/gi];
+      const censor = (t) => censorMap.reduce((acc, rx) => acc.replace(rx, '****'), t);
+      if (!content) return alert('Paste is empty');
+      const data = JSON.parse(localStorage.getItem(pasteKey) || '[]');
+      const paste = {
+        id: Math.random().toString(36).slice(2, 8),
+        title: censor(title),
+        content: censor(content),
+        date: new Date().toISOString().slice(0, 10)
+      };
+      data.push(paste);
+      localStorage.setItem(pasteKey, JSON.stringify(data));
+      pasteForm.reset();
+      loadPastes();
+    });
+
+    loadPastes();
+  </script>
+</body>
+</html>
